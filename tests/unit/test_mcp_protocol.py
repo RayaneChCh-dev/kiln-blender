@@ -1,3 +1,4 @@
+import http.client
 import json
 import socket
 import time
@@ -114,6 +115,21 @@ def test_http_refusals(server):
     assert post(server, None, AUTH, method="GET")[0] == 405
     status, body = post(server, b"{not json", AUTH)
     assert status == 400 and body["error"]["code"] == protocol.PARSE_ERROR
+
+
+def test_refused_request_is_read_whole(server):
+    """Answering 401 with the body unread cuts the connection on Windows, and the leftover would be
+    taken for the next request."""
+    body = json.dumps(rpc("ping")).encode()
+
+    client = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
+    statuses = []
+    for token in ("wrong", "secret"):  # the same connection for both
+        client.request("POST", "/mcp", body, {"Authorization": f"Bearer {token}"})
+        response = client.getresponse()
+        statuses.append((response.status, b"jsonrpc" in response.read(), client.sock is not None))
+    client.close()
+    assert statuses == [(401, False, True), (200, True, True)]
 
 
 def test_large_answer_to_a_slow_client(server):

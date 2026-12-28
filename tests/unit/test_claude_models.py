@@ -3,9 +3,16 @@ from fpb import claude_models
 
 def test_ids_are_exact_claude_model_ids():
     ids = [key for key, _label, _text in claude_models.MODELS]
-    assert ids[:6] == ["claude-opus-5-5", "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5-5",
-                       "claude-sonnet-5", "claude-haiku-5-5"]
-    assert claude_models.DEFAULT_MODEL == "claude-opus-5-5"
+    assert ids == ["claude-opus-5-6", "claude-opus-5-5", "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5-5",
+                   "claude-sonnet-5", "claude-haiku-5-5", "DEFAULT"]
+    assert claude_models.DEFAULT_MODEL == "claude-opus-5-6"
+
+
+def test_saved_choices_keep_their_number():
+    released = ["claude-opus-5-5", "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5-5", "claude-sonnet-5",
+                "claude-haiku-5-5", "DEFAULT", "claude-opus-5-6"]
+    assert {key: 100 + index for index, key in enumerate(released)} == claude_models.NUMBERS
+    assert set(claude_models.NUMBERS) == {key for key, *_ in claude_models.MODELS}
 
 
 def test_effort_levels_and_default():
