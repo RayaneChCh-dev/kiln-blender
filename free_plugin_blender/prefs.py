@@ -143,7 +143,7 @@ class FreePluginPreferences(bpy.types.AddonPreferences):
                     "Set a fixed port to use it from Claude Code in a terminal",
     )
     own_mcp_terminal: bpy.props.BoolProperty(
-        name="Keep it on for Claude Code in a terminal", update=_mcp_changed,
+        name="Keep it on for Claude Desktop or a terminal", update=_mcp_changed,
         description="Run the Free Plugin MCP server even when the chat does not use it",
     )
     own_mcp_token: bpy.props.StringProperty(
@@ -232,7 +232,8 @@ def draw_own_mcp(layout, settings):
         layout.label(text="Free Plugin MCP: off (used by the two other modes)", icon="DOT")
     row = layout.row()
     row.prop(settings, "own_mcp_port")
-    row.prop(settings, "own_mcp_terminal", text="Keep on for the terminal")
+    row.prop(settings, "own_mcp_terminal", text="Keep on for other apps")
+    layout.operator("freeplugin.mcp_connect_desktop", icon="LINKED")
     if mcpserver.state.server is not None:
         row = layout.row(align=True)
         row.operator("freeplugin.mcp_copy_command", icon="COPYDOWN")

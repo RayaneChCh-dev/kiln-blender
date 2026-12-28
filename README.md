@@ -166,6 +166,21 @@ Anthropic API key and you don't pay per token.
 > If Claude Code is installed somewhere unusual, set its location in
 > **Advanced → Claude Code path**.
 
+#### Or use the Claude Desktop app
+
+If you chat in the **Claude Desktop** app, you don't need Claude Code:
+
+1. In the preferences, section **3 · Blender MCP**, click **Connect Claude Desktop**. It adds
+   `blender-kiln` to the app's settings file, keeps your other servers and saves a copy of the file.
+2. **Quit Claude Desktop completely** (on Windows, right-click its icon near the clock → *Quit*),
+   then open it again.
+3. Keep Blender open and ask Claude, for example, *"What is in my Blender scene?"* Claude Desktop asks
+   for your permission before it uses a tool.
+
+With several Blender windows open, Claude Desktop reaches the last one started. After installing a
+new Blender version, click the button again. The Blender from the Microsoft Store is not supported.
+The prompt bar's **Scene** chat still needs Claude Code or an API key.
+
 ### Step 4: Create a fal.ai account, add credits, paste your key
 
 fal.ai hosts every generation model the extension uses (Seedream, Kling, TRELLIS, Tripo,
@@ -449,7 +464,7 @@ replaces it.
 <summary><b>Driving Blender from Claude Code in a terminal</b></summary>
 
 The built-in MCP server also works from a terminal: in the preferences, pick a fixed
-**Free Plugin MCP port**, tick **Keep on for the terminal**, then **Copy the terminal command**
+**Free Plugin MCP port**, tick **Keep on for other apps**, then **Copy the terminal command**
 copies the `claude mcp add --transport http …` command with its token.
 
 Claude Code stops waiting for a tool after 60 s by default, while a generation keeps running

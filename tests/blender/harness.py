@@ -46,6 +46,15 @@ def check(name, condition, detail=""):
         _failures.append(name)
 
 
+def error_of(operator, **arguments):
+    """The message an operator fails with, or ""."""
+    try:
+        operator(**arguments)
+    except RuntimeError as error:
+        return str(error)
+    return ""
+
+
 def fake_claude():
     """The stand-in `claude`. Windows cannot run a script by its shebang: CI builds an .exe from it."""
     return os.environ.get("FAKE_CLAUDE_EXE") or str(FIXTURES / "fakeclaude" / "claude")

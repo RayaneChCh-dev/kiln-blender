@@ -6,21 +6,26 @@ HTTP threads; tools that touch bpy are queued to the main thread (`on_main`) and
 by a `bpy.app.timers` pump, the same way as the generation tasks.
 
 It runs when the chat uses it (preference "Claude's Blender tools") or when the user
-keeps it on for Claude Code in a terminal (`terminal_command()`). The API-key chat
+keeps it on for Claude Code in a terminal (`terminal_command()`) or for Claude Desktop
+(`connect_desktop()`, through `bridge.py`). The API-key chat
 (`agent.py`) calls the same tools in-process through `call_blocks()`, server or not.
 """
 
 from __future__ import annotations
 
+import contextlib
+import json
+import os
 import queue
 import re
 import secrets
+import sys
 import threading
 from pathlib import Path
 
 import bpy
 
-from .. import prefs
+from .. import desktop, prefs
 from . import httpserver, protocol, tools
 
 SERVER_NAME = "free_plugin"
@@ -154,11 +159,43 @@ def start():
         return None
     state.error = ""
     _ensure_pump()
+    _write_connection(dispatcher)
     return state.server
+
+
+def connection_file() -> Path:
+    return prefs.user_dir() / "mcp-connection.json"
+
+
+def _write_connection(dispatcher):
+    """What bridge.py (Claude Desktop) needs to find this server. The last Blender started wins."""
+    def ask(method):
+        return dispatcher.handle({"jsonrpc": "2.0", "id": 1, "method": method})["result"]
+
+    data = {"url": url(), "token": token(), "initialize": ask("initialize"), "tools": ask("tools/list")["tools"]}
+    path = connection_file()
+    fresh = path.with_name(f"{path.name}.{os.getpid()}")
+    try:
+        with open(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
+            json.dump(data, file)
+        os.replace(fresh, path)
+    except OSError as error:  # only Claude Desktop needs it
+        print(f"free-plugin-blender: could not write {path}: {error}")
+
+
+def _forget_connection():
+    """Remove our address (not another Blender's) but keep the tool list for bridge.py."""
+    path = connection_file()
+    with contextlib.suppress(OSError, ValueError):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("url") == url():
+            data["url"] = data["token"] = ""
+            path.write_text(json.dumps(data), encoding="utf-8")
 
 
 def stop():
     if state.server is not None:
+        _forget_connection()
         state.server.stop()
         state.server = None
     if state.clients == 0 and bpy.app.timers.is_registered(pump):
@@ -191,6 +228,19 @@ def client_config() -> dict:
 def terminal_command() -> str:
     return (f"claude mcp add --transport http free-plugin-blender {url()} "
             f'--header "Authorization: Bearer {token()}"')
+
+
+def connect_desktop() -> list[Path]:
+    """Add this server to Claude Desktop's settings. Returns the files changed (none: already there)."""
+    places = desktop.folders()
+    if not desktop.installed(places):
+        raise ValueError("Claude Desktop was not found: install it and open it once, then try again")
+    if "WindowsApps" in sys.executable:
+        raise ValueError("The Microsoft Store Blender cannot be reached: use the one from blender.org")
+    if start() is None:
+        raise ValueError(f"The Free Plugin MCP server could not start: {state.error}")
+    bridge = Path(__file__).with_name("bridge.py")
+    return desktop.add(places, desktop.entry(sys.executable, bridge, connection_file()))
 
 
 def register():

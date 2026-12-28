@@ -54,6 +54,8 @@ def draw_claude_account(layout):
         row = layout.row(align=True)
         row.operator("freeplugin.claude_install", icon="IMPORT")
         row.operator("freeplugin.claude_refresh", text="", icon="FILE_REFRESH")
+        layout.label(text="You use the Claude Desktop app? Connect it instead:")
+        layout.operator("freeplugin.mcp_connect_desktop", icon="LINKED")
         return
     if info.login_running:
         layout.label(text="Finish signing in in your browser…", icon="SORTTIME")
