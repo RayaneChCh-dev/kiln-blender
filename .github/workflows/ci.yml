@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLENDER_VERSION: "5.3.1"
+  BLENDER_LTS_VERSION: "5.2.6"
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q ruff==0.14.0
+      - run: ruff check .
+      - name: Catalog and schema files are valid JSON
+        run: python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('free_plugin_blender/data/**/*.json', recursive=True)]"
+
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pytest
+      - run: python3 -m pytest -q
+
+  blender-tests:
+    name: blender-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-blender
+        with:
+          version: ${{ env.BLENDER_VERSION }}
+      - name: Build, validate, install in a throwaway profile, run tests/blender
+        run: python3 scripts/run_blender_tests.py --blender "$BLENDER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free_plugin_blender
+          path: dist/*.zip
+
+  # A separate job, not a matrix: `blender-tests` is a required check and must keep its name.
+  blender-tests-lts:
+    name: blender-tests-lts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-blender
+        with:
+          version: ${{ env.BLENDER_LTS_VERSION }}
+      - name: Same tests on the current LTS
+        run: python3 scripts/run_blender_tests.py --blender "$BLENDER"
+
+  blender-tests-windows:
+    name: blender-tests-windows
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pytest distlib
+      - run: python -m pytest -q
+      - name: Cache Blender
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: blender-win
+          key: blender-${{ env.BLENDER_VERSION }}-windows-x64
+      - name: Download Blender
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          series="${BLENDER_VERSION%.*}"
+          curl -fsSL -o blender.zip "https://download.blender.org/release/Blender${series}/blender-${BLENDER_VERSION}-windows-x64.zip"
+          7z x -y -oblender-win blender.zip > /dev/null
+      - name: Same tests on Windows, with the fake claude as a real .exe
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/fake"
+          python -c "import sys; from distlib.scripts import ScriptMaker; m = ScriptMaker('tests/fixtures/fakeclaude', sys.argv[1]); m.variants = {''}; print(m.make('claude'))" "$RUNNER_TEMP/fake"
+          export FAKE_CLAUDE_EXE="$(cygpath -w "$RUNNER_TEMP/fake/claude.exe")"
+          ls "$RUNNER_TEMP/fake"
+          # GitHub's Windows machines have no GPU: Blender crashes as soon as it renders.
+          python scripts/run_blender_tests.py --skip test_render_source --blender "$(cygpath -w "$(ls -d blender-win/*/blender.exe)")"
