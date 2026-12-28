@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
 DEFAULT_EFFORT = "medium"
 
 # (model id, short label, description). Ids are the exact Claude model ids.
 MODELS = (
-    ("claude-opus-5-5", "Opus 5.5", "The current Opus: capable and efficient. Recommended"),
+    ("claude-opus-5-6", "Opus 5.6", "The current Opus: capable and efficient. Recommended"),
+    ("claude-opus-5-5", "Opus 5.5", "The previous Opus"),
     ("claude-fable-5-1", "Fable 5.1", "Anthropic's most capable model; the slowest and the most usage per message"),
-    ("claude-opus-5", "Opus 5", "The previous Opus"),
+    ("claude-opus-5", "Opus 5", "An older Opus"),
     ("claude-sonnet-5-5", "Sonnet 5.5", "Fast and capable, good for everyday scene building"),
     ("claude-sonnet-5", "Sonnet 5", "The previous Sonnet"),
     ("claude-haiku-5-5", "Haiku 5.5", "The fastest, for quick simple edits"),
     ("DEFAULT", "Claude Code default", "Whatever model Claude Code is set to use"),
 )
+
+# Blender saves the choice as a number: never change or reuse one, give a new model the next free number.
+NUMBERS = {"claude-opus-5-5": 100, "claude-fable-5-1": 101, "claude-opus-5": 102, "claude-sonnet-5-5": 103,
+           "claude-sonnet-5": 104, "claude-haiku-5-5": 105, "DEFAULT": 106, "claude-opus-5-6": 107}
 
 # (level, label, description), lowest to highest.
 EFFORTS = (

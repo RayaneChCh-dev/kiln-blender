@@ -114,7 +114,7 @@ class FreePluginPreferences(bpy.types.AddonPreferences):
     chat_model: bpy.props.EnumProperty(
         name="Claude model",
         description="Model the chat uses",
-        items=[(key, label, text, 100 + index) for index, (key, label, text) in enumerate(claude_models.MODELS)],
+        items=[(key, label, text, claude_models.NUMBERS[key]) for key, label, text in claude_models.MODELS],
         default=claude_models.DEFAULT_MODEL,
     )
     chat_effort: bpy.props.EnumProperty(

@@ -158,7 +158,7 @@ Anthropic API key and you don't pay per token.
      If it doesn't show one, there's nothing to paste.
 4. Once connected, the section shows your plan (for example *"Claude Max · you@example.com"*),
    and the viewport bar shows **● Claude Max**. **Disconnect** signs you out.
-5. Optionally, choose the **Claude model** (Opus 5.5 by default) and the **Effort**
+5. Optionally, choose the **Claude model** (Opus 5.6 by default) and the **Effort**
    (Medium by default). Higher effort gives better results on hard scenes, but answers are
    slower and use more of your plan. You can also change both from the viewport bar.
 

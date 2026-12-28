@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1 (2026-12-28)
+
+### Added
+
+- Claude **Opus 5.6** in the model menu, now the default. A model you picked yourself is kept.
+
 ## 0.21.0 (2026-12-28)
 
 ### Added

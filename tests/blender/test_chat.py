@@ -37,7 +37,7 @@ def test():
     harness.enable()
     chat, account = harness.module(".chat"), harness.module(".account")
     prefs = bpy.context.preferences.addons[harness.MODULE].preferences
-    harness.check("defaults: Opus 5.5, medium effort", prefs.chat_model == "claude-opus-5-5"
+    harness.check("defaults: Opus 5.6, medium effort", prefs.chat_model == "claude-opus-5-6"
                   and prefs.chat_effort == "medium", (prefs.chat_model, prefs.chat_effort))
     prefs.claude_path, prefs.chat_model, prefs.mcp_port = harness.fake_claude(), "claude-haiku-5-5", 9877
     prefs.mcp_mode = "EXTERNAL"  # the checks below are about the mcp-for-blender command line
