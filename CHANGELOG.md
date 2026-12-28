@@ -6,6 +6,10 @@
 
 - Claude **Opus 5.6** in the model menu, now the default. A model you picked yourself is kept.
 
+### Fixed
+
+- MCP server: a refused request (wrong token) could show as a cut connection on Windows.
+
 ## 0.21.0 (2026-12-28)
 
 ### Added

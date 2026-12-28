@@ -78,14 +78,17 @@ def _handler_for(server):
             return True
 
         def do_POST(self):  # noqa: N802 - http.server naming
-            if not self._allowed():
-                return
             length = int(self.headers.get("Content-Length") or 0)
             if length > MAX_BODY:
-                self._send(413, {"error": "too large"})
+                self.close_connection = True  # the body stays unread
+                self._send(413, {"error": "too large"}, [("Connection", "close")])
+                return
+            # Read before any refusal: Windows drops the answer when unread data is left behind.
+            body = self.rfile.read(length)
+            if not self._allowed():
                 return
             try:
-                message = json.loads(self.rfile.read(length) or b"null")
+                message = json.loads(body or b"null")
             except ValueError:
                 error = {"code": PARSE_ERROR, "message": "Parse error"}
                 self._send(400, {"jsonrpc": "2.0", "id": None, "error": error})
