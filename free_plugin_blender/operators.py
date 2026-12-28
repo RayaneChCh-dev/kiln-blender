@@ -913,6 +913,26 @@ class FREEPLUGIN_OT_mcp_copy_command(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FREEPLUGIN_OT_mcp_connect_desktop(bpy.types.Operator):
+    bl_idname = "freeplugin.mcp_connect_desktop"
+    bl_label = "Connect Claude Desktop"
+    bl_description = ("Add this Blender to the Claude Desktop app's settings (its other servers are kept, and a copy "
+                      "of the file is made). Then quit Claude Desktop completely and open it again")
+
+    def execute(self, context):
+        from . import mcpserver
+
+        prefs.get().own_mcp_terminal = True  # keep the server on, whatever the chat uses
+        try:
+            changed = mcpserver.connect_desktop()
+        except (OSError, ValueError) as error:
+            self.report({"ERROR"}, str(error))
+            return {"CANCELLED"}
+        self.report({"INFO"}, "Done: quit Claude Desktop completely, then open it again" if changed
+                    else "Already connected: if the tools are missing, quit Claude Desktop and open it again")
+        return {"FINISHED"}
+
+
 class FREEPLUGIN_OT_mcp_new_token(bpy.types.Operator):
     bl_idname = "freeplugin.mcp_new_token"
     bl_label = "New token"
@@ -1012,6 +1032,7 @@ classes = (
     FREEPLUGIN_OT_claude_install,
     FREEPLUGIN_OT_api_models_refresh,
     FREEPLUGIN_OT_mcp_copy_command,
+    FREEPLUGIN_OT_mcp_connect_desktop,
     FREEPLUGIN_OT_mcp_new_token,
     FREEPLUGIN_OT_open_url,
     FREEPLUGIN_OT_open_outputs,

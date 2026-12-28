@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0 (2026-12-28)
+
+### Added
+
+- **Connect Claude Desktop**: a button that adds this Blender to the Claude Desktop app, on Windows,
+  macOS and Linux. No Claude Code, Node.js or terminal needed.
+
 ## 0.20.1 (2026-12-28)
 
 ### Fixed

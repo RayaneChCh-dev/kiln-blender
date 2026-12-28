@@ -3,6 +3,7 @@
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -190,6 +191,48 @@ result = len(kiln.scene_summary().splitlines())
     prefs.own_mcp_terminal = True
     harness.check("kept on for the terminal", mcp.state.server is not None
                   and "claude mcp add --transport http" in mcp.terminal_command())
+    # Claude Desktop: the real bridge.py, run by Blender's own Python, against this server.
+    desktop, home = harness.module(".desktop"), Path(tempfile.mkdtemp(prefix="claude-désktop-"))
+    desktop.folders = lambda: [home / "Claude"]
+    harness.check("Claude Desktop missing: said so", "not found" in harness.error_of(
+        bpy.ops.freeplugin.mcp_connect_desktop))
+    (home / "Claude").mkdir()
+    settings = home / "Claude" / desktop.FILE
+    settings.write_text('{"mcpServers": {"other": {"command": "x"}}, "theme": "dark"}', encoding="utf-8")
+    harness.check("Connect Claude Desktop", bpy.ops.freeplugin.mcp_connect_desktop() == {"FINISHED"})
+    written = json.loads(settings.read_text(encoding="utf-8"))
+    entry = written["mcpServers"][desktop.NAME]
+    harness.check("other settings kept", written["theme"] == "dark" and "other" in written["mcpServers"], written)
+    harness.check("no token in Claude Desktop's settings", mcp.token() not in settings.read_text(encoding="utf-8"))
+    bridge = subprocess.Popen([entry["command"], *entry["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+    def ask(method, **params):
+        box = {}
+        bridge.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 7, "method": method, "params": params}).encode() + b"\n")
+        bridge.stdin.flush()
+        reader = threading.Thread(target=lambda: box.update(r=json.loads(bridge.stdout.readline())), daemon=True)
+        reader.start()
+        end = time.time() + 30
+        while reader.is_alive() and time.time() < end:
+            mcp.pump()
+            time.sleep(0.02)
+        return box.get("r", {}).get("result", {})
+
+    names = {t["name"] for t in ask("tools/list").get("tools", [])}
+    harness.check("bridge: every tool listed", names == {t.name for t in mcp.tool_list()}, names)
+    made = ask("tools/call", name="add_object", arguments={"kind": "cube", "name": "Épée"})
+    harness.check("bridge: a call changes the scene", not made.get("isError") and "Épée" in bpy.data.objects, made)
+    mcp.stop()
+    closed = ask("tools/call", name="scene_summary", arguments={})
+    harness.check("bridge: Blender closed is explained", closed.get("isError")
+                  and "open Blender" in closed["content"][0]["text"], closed)
+    harness.check("bridge: tools still listed", len(ask("tools/list").get("tools", [])) == len(names))
+    mcp.sync()  # another port, same bridge
+    again = ask("tools/call", name="scene_summary", arguments={})
+    harness.check("bridge: finds Blender again", "content" in again and not again["isError"], again)
+    bridge.stdin.close()
+    harness.check("bridge: ends with Claude Desktop", bridge.wait(10) == 0)
+
     blocker = socket.socket()
     blocker.bind(("127.0.0.1", 0))
     blocker.listen()
